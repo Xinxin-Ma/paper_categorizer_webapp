@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>Paper Categorizer</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      min-height: 100vh;
+      padding: 40px 20px;
+    }
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    h1 {
+      color: #fff;
+      text-align: center;
+      margin-bottom: 10px;
+      font-size: 2rem;
+    }
+    .subtitle {
+      color: #8892b0;
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    .card {
+      background: #233554;
+      border-radius: 12px;
+      padding: 30px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+    }
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid #2d3a52;
+    }
+    .tab {
+      padding: 12px 20px;
+      background: transparent;
+      color: #8892b0;
+      border: none;
+      cursor: pointer;
+      font-size: 15px;
+      font-weight: 500;
+      transition: all 0.3s;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -2px;
+    }
+    .tab:hover {
+      color: #64ffda;
+    }
+    .tab.active {
+      color: #64ffda;
+      border-bottom-color: #64ffda;
+    }
+    .tab-content {
+      display: none;
+    }
+    .tab-content.active {
+      display: block;
+    }
+    .form-group {
+      margin-bottom: 20px;
+    }
+    label {
+      display: block;
+      color: #ccd6f6;
+      margin-bottom: 8px;
+      font-weight: 500;
+    }
+    input, textarea {
+      width: 100%;
+      padding: 14px;
+      border: 2px solid #2d3a52;
+      border-radius: 8px;
+      background: #1a1a2e;
+      color: #fff;
+      font-size: 15px;
+      transition: border-color 0.3s;
+    }
+    input:focus, textarea:focus {
+      outline: none;
+      border-color: #64ffda;
+    }
+    textarea {
+      min-height: 120px;
+      resize: vertical;
+    }
+    .btn {
+      width: 100%;
+      padding: 14px;
+      background: #64ffda;
+      color: #1a1a2e;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 20px rgba(100, 255, 218, 0.3);
+    }
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+    /* Drop zone styles */
+    .drop-zone {
+      border: 3px dashed #2d3a52;
+      border-radius: 12px;
+      padding: 40px;
+      text-align: center;
+      transition: all 0.3s;
+      cursor: pointer;
+      background: #1a1a2e;
+    }
+    .drop-zone:hover, .drop-zone.dragover {
+      border-color: #64ffda;
+      background: #1e3a2e;
+    }
+    .drop-zone-icon {
+      font-size: 48px;
+      margin-bottom: 15px;
+    }
+    .drop-zone-text {
+      color: #ccd6f6;
+      font-size: 16px;
+      margin-bottom: 8px;
+    }
+    .drop-zone-subtext {
+      color: #8892b0;
+      font-size: 14px;
+    }
+    .file-input {
+      display: none;
+    }
+    .result {
+      margin-top: 25px;
+      padding: 20px;
+      border-radius: 8px;
+      display: none;
+    }
+    .result.show {
+      display: block;
+    }
+    .result-existing {
+      background: #2d4a3e;
+      border: 2px solid #64ffda;
+    }
+    .result-new {
+      background: #4a3d2d;
+      border: 2px solid #ffb347;
+    }
+    .result-duplicate {
+      background: #4a2d2d;
+      border: 2px solid #ff6b6b;
+    }
+    .result-category {
+      font-size: 24px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 5px;
+    }
+    .result-label {
+      color: #8892b0;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .categories-list {
+      margin-top: 30px;
+      padding: 20px;
+      background: #1a1a2e;
+      border-radius: 8px;
+    }
+    .categories-list h3 {
+      color: #ccd6f6;
+      font-size: 14px;
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .tag {
+      padding: 6px 12px;
+      background: #233554;
+      color: #64ffda;
+      border-radius: 20px;
+      font-size: 13px;
+    }
+    .loading {
+      display: none;
+      text-align: center;
+      color: #64ffda;
+      padding: 20px;
+    }
+    .loading.show {
+      display: block;
+    }
+    .spinner {
+      border: 3px solid #2d3a52;
+      border-top: 3px solid #64ffda;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 15px;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    .success-message {
+      color: #64ffda;
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .result-details {
+      color: #ccd6f6;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Paper Categorizer</h1>
+    <p class="subtitle">AI-powered paper classification with auto-renaming</p>
+
+    <div class="card">
+      <!-- Tabs -->
+      <div class="tabs">
+        <button class="tab active" onclick="switchTab('upload')">Upload PDF</button>
+        <button class="tab" onclick="switchTab('url')">From URL</button>
+        <button class="tab" onclick="switchTab('manual')">Manual Entry</button>
+      </div>
+
+      <!-- Upload PDF Tab -->
+      <div id="upload-tab" class="tab-content active">
+        <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+          <div class="drop-zone-icon">📄</div>
+          <div class="drop-zone-text">Drag & drop a PDF file here</div>
+          <div class="drop-zone-subtext">or click to browse (max 50MB)</div>
+        </div>
+        <input type="file" id="fileInput" class="file-input" accept=".pdf" onchange="handleFileSelect(event)">
+      </div>
+
+      <!-- URL Tab -->
+      <div id="url-tab" class="tab-content">
+        <div class="form-group">
+          <label>Paper URL *</label>
+          <input type="url" id="paperUrl" placeholder="https://arxiv.org/pdf/1706.06978">
+          <small style="color: #8892b0; display: block; margin-top: 5px;">Direct PDF links (arXiv works without .pdf extension)</small>
+        </div>
+        <button class="btn" onclick="downloadFromUrl()">Download & Categorize</button>
+      </div>
+
+      <!-- Manual Entry Tab -->
+      <div id="manual-tab" class="tab-content">
+        <div class="form-group">
+          <label>Paper Title *</label>
+          <input type="text" id="title" placeholder="e.g., Attention Is All You Need">
+        </div>
+        <div class="form-group">
+          <label>Abstract (optional)</label>
+          <textarea id="abstract" placeholder="Paste the paper abstract here for better accuracy..."></textarea>
+        </div>
+        <button class="btn" onclick="categorizeManual()">Categorize Paper</button>
+      </div>
+
+      <div class="loading" id="loading">
+        <div class="spinner"></div>
+        <div id="loadingText">Processing...</div>
+      </div>
+
+      <div class="result" id="result">
+        <div class="result-label" id="resultLabel">Category</div>
+        <div class="result-category" id="resultCategory"></div>
+      </div>
+
+      <div class="categories-list">
+        <h3>Current Categories (<span id="categoryCount">0</span>)</h3>
+        <div class="tags" id="categoriesList"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Tab switching
+    function switchTab(tab) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+
+      event.target.classList.add('active');
+      document.getElementById(tab + '-tab').classList.add('active');
+      hideResult();
+    }
+
+    // Drag & drop handlers
+    const dropZone = document.getElementById('dropZone');
+
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('dragover');
+    });
+
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('dragover');
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      const files = e.dataTransfer.files;
+      if (files.length > 0) {
+        handleFile(files[0]);
+      }
+    });
+
+    function handleFileSelect(event) {
+      const file = event.target.files[0];
+      if (file) {
+        handleFile(file);
+      }
+    }
+
+    async function handleFile(file) {
+      if (!file.name.endsWith('.pdf')) {
+        alert('Please upload a PDF file');
+        return;
+      }
+
+      if (file.size > 50 * 1024 * 1024) {
+        alert('File size must be less than 50MB');
+        return;
+      }
+
+      console.log('[DEBUG] Starting upload for:', file.name, file.size, file.type);
+      showLoading('Extracting title & categorizing...');
+
+      const formData = new FormData();
+      formData.append('pdf', file);
+
+      try {
+        console.log('[DEBUG] Sending request to /api/upload');
+        const res = await fetch('/api/upload', {
+          method: 'POST',
+          body: formData
+        });
+
+        console.log('[DEBUG] Response status:', res.status, res.statusText, 'ok:', res.ok);
+        console.log('[DEBUG] Content-Type:', res.headers.get('content-type'));
+
+        // Check if response is OK
+        if (!res.ok) {
+          // Try to get error message
+          let errorMsg = `HTTP ${res.status}`;
+          try {
+            const data = await res.json();
+            console.log('[DEBUG] Error response:', data);
+            errorMsg = data.error || errorMsg;
+          } catch (e) {
+            // If not JSON, use status text
+            console.log('[DEBUG] Failed to parse error as JSON:', e);
+            errorMsg = res.statusText || errorMsg;
+          }
+          console.log('[DEBUG] Throwing error:', errorMsg);
+          throw new Error(errorMsg);
+        }
+
+        const data = await res.json();
+        console.log('[DEBUG] Success response:', data);
+        showResult(data);
+        loadCategories();
+      } catch (err) {
+        console.error('[DEBUG] Caught error:', err);
+        console.error('[DEBUG] Error message:', err.message);
+        console.error('[DEBUG] Error stack:', err.stack);
+        alert('Error: ' + err.message);
+      } finally {
+        hideLoading();
+      }
+    }
+
+    async function downloadFromUrl() {
+      const url = document.getElementById('paperUrl').value.trim();
+      if (!url) {
+        alert('Please enter a URL');
+        return;
+      }
+
+      console.log('[DEBUG] Starting download from URL:', url);
+      showLoading('Downloading & categorizing...');
+
+      try {
+        console.log('[DEBUG] Sending request to /api/download');
+        const res = await fetch('/api/download', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url })
+        });
+
+        console.log('[DEBUG] Response status:', res.status, res.statusText, 'ok:', res.ok);
+
+        // Check if response is OK
+        if (!res.ok) {
+          // Try to get error message
+          let errorMsg = `HTTP ${res.status}`;
+          try {
+            const data = await res.json();
+            console.log('[DEBUG] Error response:', data);
+            errorMsg = data.error || data.hint || errorMsg;
+          } catch (e) {
+            console.log('[DEBUG] Failed to parse error as JSON:', e);
+            // If not JSON, use status text
+            errorMsg = res.statusText || errorMsg;
+          }
+          console.log('[DEBUG] Throwing error:', errorMsg);
+          throw new Error(errorMsg);
+        }
+
+        const data = await res.json();
+        console.log('[DEBUG] Success response:', data);
+        showResult(data);
+        loadCategories();
+      } catch (err) {
+        console.error('[DEBUG] Caught error:', err);
+        console.error('[DEBUG] Error message:', err.message);
+        console.error('[DEBUG] Error stack:', err.stack);
+        alert('Error: ' + err.message);
+      } finally {
+        hideLoading();
+      }
+    }
+
+    async function categorizeManual() {
+      const title = document.getElementById('title').value.trim();
+      const abstract = document.getElementById('abstract').value.trim();
+
+      if (!title) {
+        alert('Please enter a paper title');
+        return;
+      }
+
+      showLoading('Analyzing with AI...');
+
+      try {
+        const res = await fetch('/api/categorize', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title, abstract })
+        });
+
+        const data = await res.json();
+        showResult({ success: true, paperTitle: title, ...data });
+        loadCategories();
+      } catch (err) {
+        alert('Error: ' + err.message);
+      } finally {
+        hideLoading();
+      }
+    }
+
+    function showResult(data) {
+      const resultDiv = document.getElementById('result');
+      resultDiv.classList.remove('result-existing', 'result-new', 'result-duplicate', 'show');
+
+      if (data.duplicate) {
+        resultDiv.classList.add('result-duplicate', 'show');
+        document.getElementById('resultLabel').textContent = 'Duplicate Found';
+        document.getElementById('resultCategory').innerHTML = `
+          <div class="success-message">⚠️ Duplicate Removed</div>
+          <div class="result-details">
+            This paper already exists in: <strong>${data.category}</strong><br>
+            File: ${data.file}
+          </div>
+        `;
+      } else if (data.success) {
+        if (data.isNew) {
+          resultDiv.classList.add('result-new', 'show');
+          document.getElementById('resultLabel').textContent = 'New Category Created';
+        } else {
+          resultDiv.classList.add('result-existing', 'show');
+          document.getElementById('resultLabel').textContent = 'Category';
+        }
+        document.getElementById('resultCategory').innerHTML = `
+          <div class="success-message">✓ Paper Added Successfully</div>
+          <div class="result-details">
+            <strong>Title:</strong> ${data.paperTitle}<br>
+            <strong>Category:</strong> ${data.category}<br>
+            <strong>Filename:</strong> ${data.filename}
+          </div>
+        `;
+      }
+    }
+
+    function hideResult() {
+      document.getElementById('result').classList.remove('show');
+    }
+
+    function showLoading(text) {
+      document.getElementById('loadingText').textContent = text;
+      document.getElementById('loading').classList.add('show');
+      hideResult();
+    }
+
+    function hideLoading() {
+      document.getElementById('loading').classList.remove('show');
+    }
+
+    async function loadCategories() {
+      const res = await fetch('/api/categories');
+      const data = await res.json();
+      document.getElementById('categoryCount').textContent = data.categories.length;
+      document.getElementById('categoriesList').innerHTML = data.categories.map(
+        c => `<span class="tag">${c}</span>`
+      ).join('');
+    }
+
+    loadCategories();
+  </script>
+</body>
+</html>
